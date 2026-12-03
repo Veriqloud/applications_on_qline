@@ -63,9 +63,9 @@ BENCHMARK_M_VALUE = 1
 # ============================================================
 
 # Hardware simulation FIFO paths (for mode "hwsim" or "test")
-FIFO_PATH_ANGLE_ALICE = "/tmp/angle.fifo_alice"
-FIFO_PATH_ANGLE_BOB = "/tmp/angle.fifo_bob"
-FIFO_PATH_RESULT = "/tmp/result.fifo"
+FIFO_PATH_ANGLE_ALICE = "/tmp/gc_alice_angle.fifo"
+FIFO_PATH_ANGLE_BOB = "/tmp/gc_bob_angle.fifo"
+FIFO_PATH_RESULT = "/tmp/gc_bob_click_result.fifo"
 # FIFO_PATH_GCUSER = "/tmp/gcuser.fifo"  # Post-selection done by FPGA, not needed
 FIFO_PATH_TIMESTAMPS = "/tmp/timestamp.fifo"  # For QT1 Lambda filtering
 
