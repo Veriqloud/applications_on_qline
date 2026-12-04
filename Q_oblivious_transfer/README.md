@@ -24,6 +24,22 @@ graph LR
 
 # How to use
 
+## Prerequisites
+
+We recommend using virtual environment:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+then install ldpc and pandas:
+
+```bash
+pip install ldpc
+pip install pandas
+```
+
 ## with hwsim
 
 - Clone and build [hw_sim](https://github.com/Veriqloud/hw_sim), obtain the executable **sim**.
@@ -36,8 +52,8 @@ graph LR
 
 For example, arrange the config files in *kiwi_hw_control/config/sim*, then run the executables generated above in 4 terminals:
 ```
-sim -c bob/sim.json
-sim -c alice/sim.json
+simulator -c bob/sim.json
+simulator -c alice/sim.json
 gc_bob -c bob/gc.json
 gc_alice -c alice/gc.json
 ```
@@ -48,8 +64,9 @@ Assuming scenarios in hwsim mode, number of batches = 125, batch size = 32768, s
 
 In Oblivious_Transfer_Qline$
 ```
-python server_run.py -m hwsim -n 125 -b 32768
-python client_run.py -m hwsim -n 125 -b 32768
+python server_run.py -m hwsim -n 125 -b 32768 -l
+# in another terminal
+python client_run.py -m hwsim -n 125 -b 32768 -l
 ```
 For security reasons, the protocol will abort if **number of batches * batch size < 4096**. 
 
@@ -59,13 +76,13 @@ For security reasons, the protocol will abort if **number of batches * batch siz
 - Run the following on Bob:
 
 ```
-python server_run.py -m real -n 125 -b 32768
+python server_run.py -m real -n 125 -b 32768 -l
 ```
 
 - Run the following on Alice:
 
 ```
-python client_run.py -m real -n 125 -b 32768
+python client_run.py -m real -n 125 -b 32768 -l
 ```
 
 ## result guide

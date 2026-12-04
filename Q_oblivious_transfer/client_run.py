@@ -204,7 +204,6 @@ def main():
         rate = total_bytes / time_cost
         logging.info(f"[C] End time: {end:.2f}")
         logging.info(f"[C] Time cost: {time_cost:.2f}s")
-        logging.info(f"[C] Transfer rate: {rate:.2f} bytes/sec")
     else:
         logging.warning("[C] Execution time too short to measure performance.")
 
