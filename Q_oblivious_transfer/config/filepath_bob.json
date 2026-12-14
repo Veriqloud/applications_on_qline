@@ -1,10 +1,10 @@
 {
     "angle": {
-        "hwsim": "/tmp/gc_bob_angle.fifo",
+        "hwsim": "/tmp/angle.fifo_bob",
         "real": "/dev/xdma0_c2h_3"
     },
     "result": {
-        "hwsim": "/tmp/gc_bob_click_result.fifo",
+        "hwsim": "/tmp/result.fifo",
         "real": "/tmp/result.fifo"
         }
 
