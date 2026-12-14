@@ -40,26 +40,118 @@ By decoupling data generation from application consumption, this design enables 
 
 ## with hwsim as the Hardware Layer
 
-- Clone and build [hw_sim](https://github.com/Veriqloud/hw_sim), obtain the executable **sim**.
+The full stack on the simulator consists of **four long-running processes**: one hardware simulator and one GC per party.
+They must be started in this order, each in its own terminal:
 
-- Clone and build [GC](https://github.com/Veriqloud/kiwi_hw_control/tree/master/gc), obtain the executable **gc_alice** and **gc_bob**. 
+*sim_bob → sim_alice → gc_bob → gc_alice*
 
-- Generate config files by [kiwi_hw_control/config/gen_config](https://github.com/Veriqloud/kiwi_hw_control//tree/master/config/gen_config)
+Bob is always started before Alice, at both layers. Once all four are running, the stack is enabled and applications can be run on top of it.
 
-- Run the hardware simulations and GC programs sequentially in the following order:
-*sim_bob → sim_alice → gc_bob → gc_alice*, using the corresponding configuration files with argument *-c*. For debugging purposes, we recommend running each command in a separate terminal.
+### 1. Get the sources
 
-For example, place the configuration files in kiwi_hw_control/config/sim/. Then execute the generated binaries:
+Clone [hw_sim](https://github.com/Veriqloud/hw_sim) and [kiwi_hw_control](https://github.com/Veriqloud/kiwi_hw_control) side by side in the same parent folder, e.g.:
 
-```bash
-sim -c bob/sim.json
-sim -c alice/sim.json
-gc_bob -c bob/gc.json
-gc_alice -c alice/GC.json
+```
+Desktop/
+├── hw_sim/
+└── kiwi_hw_control/
 ```
 
+All relative paths below assume this layout. Make sure both repositories are on `master` and up to date:
 
-- At this stage, all components below the application layer are operational. Execute the protocol programs by following the instructions in the README of the corresponding protocol subfolder.
+```bash
+cd hw_sim && git checkout master && git pull && cd ..
+cd kiwi_hw_control && git checkout master && git pull && cd ..
+```
+
+### 2. Generate the config files
+
+Remove any old config files (all `.json` and `.txt` files directly in `kiwi_hw_control/config`, if present):
+
+```bash
+cd kiwi_hw_control/config
+rm -f *.json *.txt
+```
+
+Build `gen_config`:
+
+```bash
+cd gen_config
+cargo build
+```
+
+Generate the simulator configs, still from `kiwi_hw_control/config/gen_config`:
+
+```bash
+./target/debug/gen_config -c meta_config_for_sim.json -s sim_config.json
+```
+
+This writes the per-party config files into `kiwi_hw_control/config/gen_config/alice/` and `kiwi_hw_control/config/gen_config/bob/` (`sim.json`, `gc.json`, `qber.json`, ...).
+
+### 3. Start the hardware simulators (hw_sim)
+
+Open two terminals in `hw_sim`.
+
+Terminal 1 (Bob):
+
+```bash
+cargo run --bin simulator -- -c ../kiwi_hw_control/config/gen_config/bob/sim.json
+```
+
+Terminal 2 (Alice):
+
+```bash
+cargo run --bin simulator -- -c ../kiwi_hw_control/config/gen_config/alice/sim.json
+```
+
+### 4. Start the Global Counter (GC)
+
+Open two more terminals in `kiwi_hw_control/gc`.
+
+Terminal 3 (Bob):
+
+```bash
+cargo run --bin bob -- -c ../config/gen_config/bob/gc.json
+```
+
+Terminal 4 (Alice):
+
+```bash
+cargo run --bin alice -- -c ../config/gen_config/alice/gc.json
+```
+
+Leave these four terminals running. At this point all components below the application layer are operational: **the full stack is enabled**.
+
+### 5. Check the stack with the QBER program
+
+Before running a protocol, check that correlated data flows end to end with the `qber` program. Open two more terminals in `kiwi_hw_control/qber`.
+
+Terminal 5 (Bob):
+
+```bash
+cargo run --bin bob -- -c ../config/gen_config/bob/qber.json
+```
+
+Terminal 6 (Alice), where `6400` is the number of clicks to average over:
+
+```bash
+cargo run --bin alice -- -c ../config/gen_config/alice/qber.json 6400
+```
+
+Alice prints the measured QBER. Press `Ctrl+C` in Alice's terminal to stop it.
+
+### 6. Run a protocol
+
+With the stack still running (terminals 1–4), execute the protocol programs by following the instructions in the README of the corresponding protocol subfolder.
+
+### Changing simulation parameters
+
+To change simulation parameters such as the QBER, either:
+
+- edit `kiwi_hw_control/config/gen_config/sim_config.json` and rerun `gen_config` (step 2), or
+- edit the two generated files `kiwi_hw_control/config/gen_config/alice/sim.json` and `kiwi_hw_control/config/gen_config/bob/sim.json` directly.
+
+Then restart the stack (steps 3 and 4).
 
 ## with real Qline hardware as the Hardware Layer
 
@@ -72,10 +164,7 @@ gc_alice -c alice/GC.json
 
 # License
 
-This repository contains multiple subprojects distributed under different licenses:
-
-- `Q_oblivious_transfer/` is licensed under the GNU General Public License v3.0 (GPL-3.0).
-- `Qtoken_Qline/` is licensed under the GNU General Public License v2.0 (GPL-2.0).
+All subprojects (`Q_digital_signatures/`, `Q_oblivious_transfer/` and `Qtoken_Qline/`) are licensed under the GNU General Public License v3.0 (GPL-3.0).
 
 Please refer to the `LICENSE` file in each subdirectory for the full license text and terms.
 
