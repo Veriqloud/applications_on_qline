@@ -11,3 +11,8 @@ requires-python = ">=3.10"
 
 [tool.setuptools]
 packages = ["qline"]
+
+[tool.uv.workspace]
+members = [
+    "Q_digital_signatures",
+]

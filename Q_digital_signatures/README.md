@@ -92,6 +92,12 @@ SciPy 1.18.0
 
 Additional dependencies may be required by the QKD implementation.
 
+The shared `qline` package at the repository root must be installed. From the `Q_digital_signatures` folder:
+
+```bash
+pip install -e ..
+```
+
 ---
 
 # Running the QLine hardware simulation

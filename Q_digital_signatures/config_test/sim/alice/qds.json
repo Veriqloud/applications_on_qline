@@ -1,10 +1,10 @@
 {
     "angle": {
-        "hwsim": "/tmp/gc_alice_angle.fifo",
+        "hwsim": "/tmp/angle.fifo_alice",
         "real": "/dev/xdma0_c2h_3"
     },
     "command": {
-        "hwsim": "/tmp/gc_alice_command.socket",
+        "hwsim": "/tmp/gc_startstop_alice",
         "real": "/tmp/gc_startstop"
     }
     

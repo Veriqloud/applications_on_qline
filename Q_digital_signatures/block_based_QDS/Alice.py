@@ -2,7 +2,6 @@ import asyncio
 import logging
 from helpers.async_communication import asrecv, assend
 from helpers.qkd import QKDHandlerAlice
-from helpers.start_stop import send_start_command
 import argparse
 from helpers.utils import sign, calculate_num_qubits, text_to_bits, forgery_prob_block, repudiation_prob_block
 import numpy as np
@@ -33,6 +32,7 @@ class QDSHandlerAlice():
         self.message = "1" * 1_0  #"hello world!"
         self.message_bits = text_to_bits(self.message)
         self.mode = args.mode
+        self.path_config = args.path_config
         self.Charlie_key = None
         self.Bob_key = None
         self.Charlie_eMax = args.eMax
@@ -83,16 +83,13 @@ class QDSHandlerAlice():
 
     async def run_QKD(self, name, host, port):
         t = time.perf_counter()
-        socket_reader, socket_writer = await send_start_command(self.mode, path_config)
-        logging.info(f"[Alice][quantum channel] Sent start command for quantum channel.")
-        
         reader, writer = await asyncio.open_connection(host, port)
         logging.info(f"[Alice][TCP] Connected to {host}:{port}")
 
         await assend(writer, {"type": "QKD", "num_qubits": self.num_qubits, "num_batches": self.num_batches, "batch_size": self.batch_size, "n": self.n, "bH": self.bH, "eMax": self.Charlie_eMax, "id": self.id})
         logging.info(f"[Alice][TCP] Sent QKD request to {name}'s handler. {self.num_qubits} qubits to be used.")
 
-        QKD_Alice = QKDHandlerAlice(reader, writer, path_config=path_config, mode=self.mode, num_qubits=self.num_qubits, num_batches=self.num_batches, batch_size=self.batch_size, socket_reader=socket_reader, socket_writer=socket_writer)
+        QKD_Alice = QKDHandlerAlice(reader, writer, path_config=self.path_config, mode=self.mode, num_qubits=self.num_qubits, num_batches=self.num_batches, batch_size=self.batch_size)
         logging.info(f"[Alice][QKD] Created Alice's QKD handler object.")
 
         if name == "Charlie":

@@ -1,8 +1,6 @@
 import asyncio
 from helpers.utils import *
-from helpers.readerA_sq_batched import reader_alice 
-from helpers.readerB_sq_batched import reader_bob 
-from helpers.start_stop import send_stop_command
+from qline.angle_stream import acquire_alice, acquire_bob
 import numpy as np
 import pickle
 import logging
@@ -12,14 +10,6 @@ from datetime import timedelta
 from helpers.async_communication import assend, asrecv
 
 
-'''
-from applications_on_qline.Q_oblivious_transfer.utils import *
-from applications_on_qline.Q_oblivious_transfer.extractable_equivocal_commitment.eec import server_eec_dual_compact, client_eec_dual_compact
-from applications_on_qline.Q_oblivious_transfer.readerA_sq import reader_alice # single thread from readerA
-from applications_on_qline.Q_oblivious_transfer.readerB_sq import reader_bob # single thread from readerB
-from applications_on_qline.Q_oblivious_transfer.start_stop import send_stop_command
-from applications_on_qline.Q_oblivious_transfer.async_communication import assend, asrecv
-'''
 # Configure logging
 #logging.basicConfig(level=logging.DEBUG)
 
@@ -42,49 +32,8 @@ class QKDHandlerBob:
         logging.info("[QKD] Running QKD protocol.")
 
         logging.info("--------------- [QKD] Data Reading ---------------")
-        
-        '''
-        if self.mode == "test":
-            logging.debug(f"[S] server start in test mode")
-            with open('bob_angles.json', 'r') as f:
-                dataB = json.load(f)
-            raw_res = dataB['results']
-            raw_ang = dataB['angles_B']
-            print(f"[S] raw_res: {raw_res[:10]}")
-            print(f"[S] raw_ang: {raw_ang[:10]}")
+        theta2, x2 = acquire_bob(self.mode, self.path_config, self.num_batches, self.batch_size)
 
-            interRes = array_flaten(raw_res)
-            theta2,xlist = parse_angle(raw_ang, 'B')
-            x2 = xflip(interRes, xlist)
-            time_to_receive = 0
-        '''
-
-        if self.mode == "hwsim" or self.mode == "real":
-            logging.debug(f"[QKD] server start in {self.mode} mode")
-            time0=start_time()
-            #num_batches, batch_size = calculate_batches(self.num_qubits)
-            logging.info(f"[QKD] Starting Reader B.")
-            tmptheta, tmpRes = reader_bob(mode=self.mode, num_batches=self.num_batches, batch_size=self.batch_size,  path_config=self.path_config)
-            time_to_receive = delta_time(time0)
-
-
-            if len(tmptheta) == 0:
-                return
-            
-            logging.info("[QKD] Received data from Reader B. Processing Qubit Information.")
-            time1=start_time()
-            interRes = array_flaten(tmpRes)
-            theta2, xlist = parse_angle(tmptheta, 'B')
-            time_to_parse = delta_time(time1)
-            logging.info(f"time to parse: {time_to_parse} s")
-            x2 = xflip(interRes, xlist)
-            # print(x2)
-            del tmptheta
-            del tmpRes
-         
-        if self.mode not in ["hwsim", "real", "test"]:
-            logging.error(f"[S] Unknown mode: {self.mode}")
-            return
     
         logging.debug(f"[QKD] length of Bob/Charlie's bits (x2): {x2[:10]}, length: {len(x2)}")
         logging.debug(f"[QKD] length of Bob/Charlie's bases (theta2): {theta2[:10]}, B: {len(theta2)}")
@@ -234,7 +183,7 @@ class QKDHandlerBob:
 
 
 class QKDHandlerAlice:
-    def __init__(self, reader, writer, path_config, mode = "hwsim", num_qubits=100, num_batches=None, batch_size=None, qber = 0.08, socket_reader=None, socket_writer=None, csvpath=None):
+    def __init__(self, reader, writer, path_config, mode = "hwsim", num_qubits=100, num_batches=None, batch_size=None, qber = 0.08, csvpath=None):
 
         self.reader = reader
         self.writer = writer
@@ -244,8 +193,6 @@ class QKDHandlerAlice:
         self.batch_size = batch_size
         self.qber = qber
         self.path_config = path_config
-        self.socket_reader = socket_reader
-        self.socket_writer = socket_writer
         self.csvpath = csvpath
 
     async def run_protocol(self):
@@ -254,41 +201,8 @@ class QKDHandlerAlice:
         logging.info("[QKD] Running QKD protocol.")
 
         logging.info("--------------- [QKD] Data Reading ---------------")
-        
+        theta1, x1 = await acquire_alice(self.mode, self.path_config, self.num_batches, self.batch_size)
 
-        time0=start_time()
-        time_to_receive = 0
-        '''
-        if self.mode == "test":
-            logging.debug(f"[C] client starts in test mode")
-            with open('alice_angles.json', 'r') as f:
-                dataA = json.load(f)
-
-            
-            raw_ang = dataA['angles_A']
-            logging.debug(f"[C] raw_ang: {raw_ang[:10]}")
-
-            theta1, x1 = parse_angle(dataA['angles_A'], 'A')
-        '''
-        if self.mode == "hwsim" or self.mode == "real":
-
-            logging.info(f"[QKD] Starting Reader A.")
-            tmptheta = reader_alice(mode=self.mode,num_batches=self.num_batches, batch_size=self.batch_size, path_config=self.path_config)
-            logging.debug(f"num_qubits: {self.num_qubits}")
-            time_to_receive=delta_time(time0)
-
-            await send_stop_command(self.mode, self.path_config, self.socket_reader, self.socket_writer)
-            logging.info("[QKD][quantum channel] Sent stop command for quantum channel.")
-            if len(tmptheta) == 0:
-                return
-            
-            logging.info("[QKD] Received data from Reader A. Processing Qubit Information.")
-            theta1, x1 = parse_angle(tmptheta, 'A')
-            del tmptheta
-
-        if self.mode not in ["hwsim", "real", "test"]:
-            logging.error(f"[QKD] Unknown mode: {self.mode}")
-            return
 
         logging.debug(f"[QKD] length of Alice's bits (x1): {x1[:10]}, length: {len(x1)}")
         logging.debug(f"[QKD] length of Alice's bases (theta1): {theta1[:10]}, length: {len(theta1)}")
