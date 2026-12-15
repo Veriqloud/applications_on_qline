@@ -40,6 +40,12 @@ pip install ldpc
 pip install pandas
 ```
 
+and the shared `qline` package from the repository root:
+
+```bash
+pip install -e ..
+```
+
 ## with hwsim
 
 - Clone and build [hw_sim](https://github.com/Veriqloud/hw_sim), obtain the executable **sim**.

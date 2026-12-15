@@ -71,22 +71,6 @@ class DroppingQueue(queue.Queue):
             # now actually put the new item into the underlying queue
             return super().put(item, block=block, timeout=timeout)
 
-def read_exactly(f, n):
-    """Blocking read: return exactly n bytes or return fewer if EOF."""
-    chunks = []
-    remaining = n
-
-    while remaining > 0:
-        chunk = f.read(remaining)
-        if not chunk:  # EOF or FIFO closed
-            break
-        chunks.append(chunk)
-        remaining -= len(chunk)
-
-    return b"".join(chunks)
-
-
-
 def EC_ldpc(syndrome_A, syndrome_B, vector_bob, parity_check_matrix, errrate, maxiter):
 
 
@@ -326,25 +310,6 @@ def read_with_padding(filename, size: int) -> str:
 
     return data
 
-def xflip(mainlist, xlist):
-    """
-    Flip the bits in mainlist based on the corresponding bits in xlist.
-    
-    Parameters
-    ----------
-    mainlist : list[int]
-        List of bits to be flipped.
-    xlist : list[int]
-        List of bits indicating whether to flip (1) or not (0).
-        
-    Returns
-    -------
-    list[int]
-        The modified mainlist with bits flipped according to xlist.
-    """
-    return [bit ^ flip for bit, flip in zip(mainlist, xlist)]   
-
-
 def array_flaten(two_d):
     #logging.debug(f"two_d:{two_d[:2]},len:{len(two_d)}")
     one_d = []
@@ -353,69 +318,6 @@ def array_flaten(two_d):
             one_d.append(item)
     #logging.debug(f"one_d:{one_d[:10]},len:{len(one_d)}")
     return one_d
-
-
-# integrated function to parse angles from a 2D array
-def parse_angle(two_d_array, party):
-
-    # Hardcoded mappings for Alice and Bob
-    Alice_mapping = {
-        0: (0, 1),
-        1: (1, 0),
-        2: (0, 0),
-        3: (1, 1)
-    }
-
-    Bob_mapping = {
-        0: (0, 0),
-        1: (1, 1),
-        2: (0, 1),
-        3: (1, 0)
-    }
-
-    # Select mapping based on parameter
-    if party == 'A':
-        mapping = Alice_mapping
-    elif party == 'B':
-        mapping = Bob_mapping
-    else:
-        raise ValueError("mapping_type must be 'A' or 'B'.")
-    
-    # Step 1: Flatten the 2D array
-    one_d = [item for sublist in two_d_array for item in sublist]
-    #logging.debug(f"Flattened array (first 10): {one_d[:10]}, Length: {len(one_d)}")
-
-    # Step 2: Split each number into high and low nibbles
-    nibbles = []
-    for num in one_d:
-        if not (0 <= num <= 255):
-            raise ValueError("All elements must be in the range 0 to 255.")
-        nibbles.append((num >> 4) & 0xF)  # High nibble
-        nibbles.append(num & 0xF)        # Low nibble
-
-    #logging.debug(f"Nibbles (first 10): {nibbles[:10]}, Length: {len(nibbles)}")
-
-    # Step 3: Swap adjacent pairs
-    for i in range(0, len(nibbles) - 1, 2):
-        nibbles[i], nibbles[i + 1] = nibbles[i + 1], nibbles[i]
-    
-    #logging.debug(f"Swapped nibbles (first 10): {nibbles[:10]}")
-
-    # Step 4: Apply mapping and split into two lists
-    X_list = [] 
-    H_list = [] 
-
-    for val in nibbles:
-        if val not in mapping:
-            #raise ValueError(f"Value {val} not in mapping.")
-            logging.warn(f"Value {val} not in mapping.")
-            a,b = (0,0)
-        else: 
-            a, b = mapping[val]
-        X_list.append(a)
-        H_list.append(b)
-
-    return H_list, X_list
 
 
 def swap_pairs(lst):

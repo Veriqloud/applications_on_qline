@@ -77,9 +77,6 @@ async def run_server(args, csvpath):
     elif args.mode == 'real':
         host = network['ip']['bob']
         port = int(network['port']['ot'])
-    elif args.mode == 'test':
-        host = '127.0.0.1'
-        port = 8888
     else:
         logging.error(f"[S] Invalid mode: {args.mode}")
         return

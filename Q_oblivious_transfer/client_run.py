@@ -5,7 +5,6 @@ import logging
 import time
 from handler import ProtocolHandler
 from utils import read_with_padding, array_flaten, initcsv
-from start_stop import *
 from datetime import datetime
 
 # format="%(asctime)s - %(levelname)s - %(message)s", level=logging.INFO)
@@ -35,9 +34,6 @@ async def run_client(
         case "real":
             logging.info("[C] Real mode.")
             host, port = network['ip']['bob'], int(network['port']['ot'])
-        case "test":
-            logging.info("[C] Test mode.")
-            host, port = "localhost", 0  # No actual connection in test mode
         case _:
             logging.error(f"[C] Invalid mode: {mode}")
             return []
@@ -53,14 +49,6 @@ async def run_client(
             # Add delay between rounds to allow FIFOs to reset
             #await asyncio.sleep(2)  # 2 second delay between rounds
 
-             # Send start command
-            try: 
-                socket_reader, socket_writer = await send_start_command(mode, path_config)
-            except: 
-                logging.error(f"[C] Send start failed: {e}")
-                continue
-
-                
             try:
                 reader, writer = await asyncio.open_connection(host, port)
                 logging.info(f"[C] Connected to {host}:{port}")
@@ -70,7 +58,7 @@ async def run_client(
 
             handler = ProtocolHandler(
                 reader, writer, qber=qber, role="client", m0=m0, m1=m1,
-                mode=mode, path_config=path_config, num_batches=num_batches, batch_size=batch_size, socket_reader=socket_reader, socket_writer=socket_writer, csvpath=csvpath
+                mode=mode, path_config=path_config, num_batches=num_batches, batch_size=batch_size, csvpath=csvpath
             )
 
             await handler.run_protocol()
@@ -89,18 +77,6 @@ async def run_client(
             #if i > 0:
             #    await asyncio.sleep(2)  # 2 second delay between rounds
 
-            try: 
-                socket_reader, socket_writer = await send_start_command(mode, path_config)
-            except: 
-                logging.error(f"[C] Send start failed: {e}")
-                continue
-            if socket_reader is None or socket_writer is None: 
-                logging.error(f"[C] Send start failed, socket none")
-                await asyncio.sleep(10)
-                continue
-
-
-                
             try:
                 reader, writer = await asyncio.open_connection(host, port)
                 logging.info(f"[C] Connected to {host}:{port}")
@@ -110,7 +86,7 @@ async def run_client(
 
             handler = ProtocolHandler(
                 reader, writer, qber=qber, role="client", m0=m0, m1=m1, secret_choice=None,
-                mode=mode, path_config=path_config, num_batches=num_batches, batch_size=batch_size, socket_reader=socket_reader, socket_writer=socket_writer, csvpath=csvpath
+                mode=mode, path_config=path_config, num_batches=num_batches, batch_size=batch_size, csvpath=csvpath
             )
 
             await handler.run_protocol()
@@ -121,8 +97,6 @@ async def run_client(
 
             logging.info(f"[C] Completed {i + 1}/{num_rounds} round(s).")
             logging.info("=" * 50)
-
-    #await send_stop_command(mode, path_config,socket_reader, socket_writer)
 
     logging.info("[C] All connections completed.")
     return results
