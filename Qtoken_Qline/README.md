@@ -75,7 +75,7 @@ This project uses only the Python standard library (asyncio, json, logging, argp
 
 ## License
 
-This project is licensed under the [MIT](LICENSE).
+This project is licensed under the [GNU General Public License v3.0](LICENSE).
 
 
 ## Reference
